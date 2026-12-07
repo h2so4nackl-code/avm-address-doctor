@@ -1,0 +1,13 @@
+{
+  "avm_sdk_reader": {
+    "double_colon_rejected": true,
+    "single_colon_preserved_both_query_ids": true
+  },
+  "scope": "syntax/argument conformance only; simulated AVM reader and closed local TVM endpoint",
+  "signed_or_sent_a_transaction": false,
+  "tvm_cli": {
+    "double_colon_reached_connection_stage": true,
+    "single_colon_legacy_and_bare_rejected_before_connection": true,
+    "version": "tonos_cli 3.1.0"
+  }
+}
