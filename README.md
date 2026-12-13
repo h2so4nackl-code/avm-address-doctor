@@ -1,4 +1,4 @@
-# AVM Address Doctor v0.1.0
+# AVM Address Doctor v1.21.0
 
 A dependency-free Python 3.10+ CLI for diagnosing Acki Nacki destination
 syntax **before** copying an address into another tool. It never signs,
@@ -66,3 +66,25 @@ connection phase from a parser error. The results are in
 evidence/upstream-conformance.json. No binaries or public queries are run
 by the main CLI. The comparison script imports the reader and executes
 the supplied binary, so obtain and verify them from upstream first.
+
+## Audit an address migration (v1.21.0)
+
+`audit` compares the full DApp/account identity of each before/after pair.
+Use it before remapping a registry, converting a script from the SDK to
+tvm-cli syntax, or approving a list of new destinations. It is offline and
+does not check ownership, deployment, account existence or routing.
+
+Pass a UTF-8 JSON object on stdin, using a schema number and an array of
+pairs (one to 1,000 pairs; maximum 512 KiB). The full example below also
+includes a route that intentionally drops its DApp:
+
+    python3 address_doctor.py audit < examples/migration.json
+    python3 address_doctor.py --version
+
+The report uses a 1-based route number and classifies every pair:
+`SAME_FULL_IDENTITY`, `DAPP_DROPPED`, `DAPP_CHANGED`,
+`ACCOUNT_CHANGED`, `IDENTITY_UNPROVABLE`, or `INVALID_ADDRESS`.
+A same-account collision across multiple DApps is listed separately; it
+does not fail an audit if each corresponding route preserves its own full
+identity. Account-only values cannot establish a full identity. Exit status
+2 indicates an invalid manifest or at least one route requiring review.
