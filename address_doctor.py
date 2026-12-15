@@ -8,7 +8,7 @@ import sys
 
 from address_audit import AuditInputError, audit, load_manifest
 
-VERSION = "1.21.0"
+VERSION = "3.0.0"
 
 HEX = re.compile(r"[0-9a-fA-F]{64}", re.ASCII)
 BATCH_LIMIT = 10000
@@ -174,7 +174,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", action="version", version=f"%(prog)s {VERSION}")
     methods = parser.add_subparsers(dest="action", required=True)
-    methods.add_parser("audit", help="compare migration routes from a UTF-8 JSON manifest on stdin")
+    audit_parser = methods.add_parser("audit", help="compare migration routes from a UTF-8 JSON manifest on stdin")
+    audit_parser.add_argument("--deny-shared-account", action="store_true",
+                              help="also fail if an account ID occurs in multiple DApps")
     for name in ("inspect", "check", "convert", "batch"):
         command = methods.add_parser(name)
         if name != "batch":
@@ -188,7 +190,8 @@ def main():
     opts = parser.parse_args()
     if opts.action == "audit":
         try:
-            result = audit(load_manifest(sys.stdin.buffer), parse, Diagnostic)
+            result = audit(load_manifest(sys.stdin.buffer), parse, Diagnostic, validate, PROFILES,
+                           opts.deny_shared_account)
         except (AuditInputError, OSError) as exc:
             result = error(Diagnostic("INVALID_MANIFEST", str(exc)))
         result["scope"] = SCOPE

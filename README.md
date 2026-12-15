@@ -1,4 +1,4 @@
-# AVM Address Doctor v1.21.0
+# AVM Address Doctor v3.0.0
 
 A dependency-free Python 3.10+ CLI for diagnosing Acki Nacki destination
 syntax **before** copying an address into another tool. It never signs,
@@ -88,3 +88,17 @@ A same-account collision across multiple DApps is listed separately; it
 does not fail an audit if each corresponding route preserves its own full
 identity. Account-only values cannot establish a full identity. Exit status
 2 indicates an invalid manifest or at least one route requiring review.
+
+## Enforce the output profile (v3.0.0)
+
+The opt-in schema 2 migration manifest adds a unique ASCII route name and
+a `target_profile` to each pair. A route with both IDs preserved but the
+wrong separator for its destination tool returns `TARGET_PROFILE_MISMATCH`.
+This separates identity preservation from target syntax compatibility.
+
+    python3 address_doctor.py audit < examples/profile-migration.json
+
+Add `--deny-shared-account` to fail a manifest when the same account ID
+occurs in multiple DApps, even if all pairs preserve both IDs. This is a
+registry-specific policy, not an AVM requirement. Schema 1 and the default
+collision warning are unchanged.

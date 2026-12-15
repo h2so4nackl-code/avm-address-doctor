@@ -1,5 +1,6 @@
 """Bounded offline address migration manifest checks."""
 import json
+import re
 
 MAX_BYTES = 512 * 1024
 MAX_ROUTES = 1000
@@ -28,20 +29,32 @@ def load_manifest(stream):
         raise AuditInputError("Manifest must be a valid UTF-8 JSON object.") from None
 
 
-def audit(manifest, parse, diagnostic):
+def audit(manifest, parse, diagnostic, validate=None, profiles=(), deny_shared=False):
     if (type(manifest) is not dict or set(manifest) != {"schema", "routes"}
-            or type(manifest["schema"]) is not int or manifest["schema"] != 1
+            or type(manifest["schema"]) is not int or manifest["schema"] not in (1, 2)
             or type(manifest["routes"]) is not list
             or not 1 <= len(manifest["routes"]) <= MAX_ROUTES):
-        raise AuditInputError("Use schema 1 with a routes array containing 1–1,000 pairs.")
+        raise AuditInputError("Use schema 1 or 2 with a routes array containing 1–1,000 pairs.")
 
+    schema = manifest["schema"]
+    names = set()
     rows = []
     account_dapps = {}
     for index, route in enumerate(manifest["routes"], 1):
-        if (type(route) is not dict or set(route) != {"before", "after"}
+        keys = {"before", "after"} | ({"name", "target_profile"} if schema == 2 else set())
+        if (type(route) is not dict or set(route) != keys
                 or any(type(address) is not str for address in route.values())):
-            raise AuditInputError(f"Route {index} must contain only before and after strings.")
+            raise AuditInputError(f"Route {index} has missing, extra or non-string fields.")
         row = {"route": index}
+        if schema == 2:
+            name = route["name"]
+            profile = route["target_profile"]
+            if not re.fullmatch(r"[a-zA-Z0-9_.-]{1,64}", name) or name in names:
+                raise AuditInputError(f"Route {index} must have a unique, safe name.")
+            if profile not in profiles:
+                raise AuditInputError(f"Route {index} has an unsupported target profile.")
+            names.add(name)
+            row.update(name=name, target_profile=profile)
         parsed = {}
         for role in ("before", "after"):
             try:
@@ -68,6 +81,12 @@ def audit(manifest, parse, diagnostic):
                 status = "DAPP_CHANGED"
             else:
                 status = "SAME_FULL_IDENTITY"
+                if schema == 2:
+                    try:
+                        validate(after, profile)
+                    except diagnostic as exc:
+                        row.setdefault("errors", {})["target_profile"] = exc.code
+                        status = "TARGET_PROFILE_MISMATCH"
         row["status"] = status
         rows.append(row)
 
@@ -77,6 +96,8 @@ def audit(manifest, parse, diagnostic):
     # A perfectly paired manifest can legitimately contain two distinct DApps
     # sharing an account ID. Surface that condition, but do not conflate it
     # with a failed migration if each pair preserves both address components.
-    return {"ok": matches == len(rows), "schema": 1, "routes": rows,
+    policy = {"shared_accounts_denied": bool(ambiguous)} if deny_shared else {}
+    return {"ok": matches == len(rows) and not policy.get("shared_accounts_denied"),
+            "schema": schema, "routes": rows, **policy,
             "matches": matches, "needs_review": len(rows) - matches,
             "accounts_in_multiple_dapps": ambiguous}

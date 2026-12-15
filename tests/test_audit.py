@@ -32,7 +32,7 @@ class MigrationAuditTests(unittest.TestCase):
     def test_cli_version(self):
         r = run("--version")
         self.assertEqual(r.returncode, 0)
-        self.assertTrue(r.stdout.strip().endswith(b"1.21.0"))
+        self.assertTrue(r.stdout.strip().endswith(b"3.0.0"))
 
     def test_same_full_pair_ignores_case_and_known_separator(self):
         report = self.assert_report(audit((f"{A}:{B}", f"{A.upper()}::{B.upper()}")), 0,
