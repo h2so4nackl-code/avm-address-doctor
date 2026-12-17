@@ -29,10 +29,25 @@ class MigrationAuditTests(unittest.TestCase):
         self.assertEqual([x["status"] for x in report["routes"]], statuses)
         return report
 
+    def test_redact_keeps_verdict_and_hides_addresses_and_names(self):
+        manifest = {"schema": 2, "routes": [
+            {"name": "private-alias", "before": f"{A}:{B}", "after": f"{A}:{B}",
+             "target_profile": "avm-sdk"},
+            {"name": "second", "before": f"{C}:{B}", "after": f"{C}:{B}",
+             "target_profile": "avm-sdk"},
+        ]}
+        response = run("audit", "--deny-shared-account", "--redact",
+                       data=json.dumps(manifest).encode())
+        report = self.assert_report(response, 2, ["SAME_FULL_IDENTITY"] * 2)
+        self.assertEqual(report["shared_account_count"], 1)
+        self.assertTrue(report["shared_accounts_denied"])
+        for value in (A, B, C, "private-alias", "second"):
+            self.assertNotIn(value.encode(), response.stdout)
+
     def test_cli_version(self):
         r = run("--version")
         self.assertEqual(r.returncode, 0)
-        self.assertTrue(r.stdout.strip().endswith(b"3.0.0"))
+        self.assertTrue(r.stdout.strip().endswith(b"5.0.0"))
 
     def test_same_full_pair_ignores_case_and_known_separator(self):
         report = self.assert_report(audit((f"{A}:{B}", f"{A.upper()}::{B.upper()}")), 0,

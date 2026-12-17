@@ -8,7 +8,7 @@ import sys
 
 from address_audit import AuditInputError, audit, load_manifest
 
-VERSION = "3.0.0"
+VERSION = "5.0.0"
 
 HEX = re.compile(r"[0-9a-fA-F]{64}", re.ASCII)
 BATCH_LIMIT = 10000
@@ -177,6 +177,8 @@ def main():
     audit_parser = methods.add_parser("audit", help="compare migration routes from a UTF-8 JSON manifest on stdin")
     audit_parser.add_argument("--deny-shared-account", action="store_true",
                               help="also fail if an account ID occurs in multiple DApps")
+    audit_parser.add_argument("--redact", action="store_true",
+                              help="omit raw addresses and user-supplied route names")
     for name in ("inspect", "check", "convert", "batch"):
         command = methods.add_parser(name)
         if name != "batch":
@@ -194,6 +196,12 @@ def main():
                            opts.deny_shared_account)
         except (AuditInputError, OSError) as exc:
             result = error(Diagnostic("INVALID_MANIFEST", str(exc)))
+        if opts.redact and "routes" in result:
+            for row in result["routes"]:
+                for key in ("before", "after", "name"):
+                    row.pop(key, None)
+            result["shared_account_count"] = len(result.pop("accounts_in_multiple_dapps"))
+            result["redacted"] = True
         result["scope"] = SCOPE
         emit(result, True)
         return 0 if result["ok"] else 2

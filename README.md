@@ -1,4 +1,4 @@
-# AVM Address Doctor v3.0.0
+# AVM Address Doctor v5.0.0
 
 A dependency-free Python 3.10+ CLI for diagnosing Acki Nacki destination
 syntax **before** copying an address into another tool. It never signs,
@@ -102,3 +102,8 @@ Add `--deny-shared-account` to fail a manifest when the same account ID
 occurs in multiple DApps, even if all pairs preserve both IDs. This is a
 registry-specific policy, not an AVM requirement. Schema 1 and the default
 collision warning are unchanged.
+
+
+### Optional verification setting (v5.0.0)
+
+Use `audit --redact` for a shareable diagnostic: addresses and route aliases are omitted, while route numbers, error codes, statuses and shared-account count remain. Review the report before sharing. The exit code is unchanged.
